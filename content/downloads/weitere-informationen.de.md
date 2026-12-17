@@ -33,7 +33,7 @@ weight: 3
 - Schätzung der N-Ausscheidungen von Geflügel in den Freilandauslauf. 2024 — [Download](04391.pdf)
 - Separierung von Gülle und ihr Einfluss auf Ammoniakemissionen. 2015 — [Download](02395.pdf)
 - Temperatur von Gülle während der Lagerung. 2026 — [Download](04843.pdf)
-- Quantifizierung von Ammoniakemissionen in zwei Schweizer Pouletmastställen mit und ohne Wärmerückgewinnungsanlage. Entwurf 15.12.2026. — [Download](Zwischenbericht-Emissionsmessungen_Mastgeflugel_260622.pdf)
+- Quantifizierung von Ammoniakemissionen in zwei Schweizer Pouletmastställen mit und ohne Wärmerückgewinnungsanlage. Entwurf 15.12.2026. — [Download](Emissionsmessungen_Mastgeflugel_261216.pdf)
 
 ## Weitere Themen bearbeitet von der HAFL
 
