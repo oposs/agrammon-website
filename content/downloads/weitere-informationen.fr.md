@@ -31,7 +31,7 @@ aliases:
 - Poulaillers mobiles pour poules pondeuses et poulets à l'engrais : diffusion, caractéristiques et impact dans la modélisation des émissions avec Agrammon (en allemand). 2024 — [Télécharger](04649.pdf)
 - Réduction des émissions d'ammoniac provenant de porcheries à l'aide de l'utilisation de VevoVitall® (acide benzoïque) dans l'alimentation des porcs à l'engrais (document de travail en allemand). 2013 — [Télécharger](Arbeitspapier-Benzoesaeure-Schweinefuetterung-Ammoniak-20131126.pdf)
 - Révision des valeurs d'excrétions d'azote chez les bovins d'engraissement, les chèvres et les moutons. 2025 — [Télécharger](04694.pdf)
-- Quantification des émissions d’ammoniac dans deux bâtiments suisses d’élevage de poulets de chair, équipés ou non d’un système de récupération de chaleur (rapport en allemand avec résumé en français) — [Download](Emissionsmessungen_Mastgeflügel_261216.pdf)
+- Quantification des émissions d’ammoniac dans deux bâtiments suisses d’élevage de poulets de chair, équipés ou non d’un système de récupération de chaleur (rapport en allemand avec résumé en français) — [Download](Emissionsmessungen_Mastgeflügel_261216.pdf)
 
 ## Autres sujets élaborés par la HAFL
 
