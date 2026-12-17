@@ -7,16 +7,51 @@
        - External links get a ↗ marker.
        - A bare PDF file name, e.g. [PDF](02395.pdf), is looked up in
          static/assets/Documents/, then static/assets/Files/; a name found
-         in neither fails the build, naming file and page. */ -}}
+         in neither fails the build, naming file and page and listing
+         files whose names differ only in accents or case.
+       - Accented letters (ä ö ü é è …) match in either Unicode encoding:
+         one precomposed character (typed in a browser) or base letter plus
+         combining mark (file names from macOS). The link then points to
+         the name exactly as it is on disk. */ -}}
 {{- $u := .Destination -}}
 {{- $parsed := urls.Parse $u -}}
 {{- $external := in (slice "http" "https") $parsed.Scheme -}}
 {{- if and (not $parsed.Scheme) (not (strings.Contains $u "/")) (strings.HasSuffix (lower $u) ".pdf") -}}
+  {{- /* precomposed letter → base letter + combining mark (U+0300 grave,
+         U+0301 acute, U+0302 circumflex, U+0308 diaeresis, U+0327 cedilla) */ -}}
+  {{- $marks := dict
+        "ä" "a\u0308" "ö" "o\u0308" "ü" "u\u0308" "ë" "e\u0308" "ï" "i\u0308"
+        "Ä" "A\u0308" "Ö" "O\u0308" "Ü" "U\u0308"
+        "é" "e\u0301" "É" "E\u0301" "è" "e\u0300" "È" "E\u0300" "à" "a\u0300" "À" "A\u0300"
+        "ê" "e\u0302" "â" "a\u0302" "î" "i\u0302" "ô" "o\u0302" "û" "u\u0302"
+        "ç" "c\u0327" "Ç" "C\u0327" -}}
+  {{- $nfc := $u -}}{{- $nfd := $u -}}
+  {{- range $c, $d := $marks }}{{ $nfc = replace $nfc $d $c }}{{ end -}}
+  {{- range $c, $d := $marks }}{{ $nfd = replace $nfd $c $d }}{{ end -}}
   {{- $found := "" -}}
-  {{- range slice "Documents" "Files" -}}
-    {{- if and (not $found) (os.FileExists (printf "static/assets/%s/%s" . $u)) }}{{ $found = printf "/assets/%s/%s" . $u }}{{ end -}}
+  {{- range $dir := slice "Documents" "Files" -}}
+    {{- range $name := uniq (slice $u $nfc $nfd) -}}
+      {{- if and (not $found) (os.FileExists (printf "static/assets/%s/%s" $dir $name)) }}{{ $found = printf "/assets/%s/%s" $dir $name }}{{ end -}}
+    {{- end -}}
   {{- end -}}
-  {{- if not $found }}{{ errorf "PDF %q not found in static/assets/Documents/ or static/assets/Files/ (linked from %s)" $u .Page.File.Path }}{{ end -}}
+  {{- if not $found -}}
+    {{- /* fold: lower case, accents dropped in both encodings */ -}}
+    {{- $fold := lower $nfd -}}
+    {{- range $c, $d := $marks }}{{ $fold = replace $fold $d (substr $d 0 1 | lower) }}{{ end -}}
+    {{- $near := slice -}}
+    {{- range $dir := slice "Documents" "Files" -}}
+      {{- range os.ReadDir (printf "static/assets/%s" $dir) -}}
+        {{- $f := .Name -}}
+        {{- range $c, $d := $marks }}{{ $f = replace $f $c $d }}{{ end -}}
+        {{- $f = lower $f -}}
+        {{- range $c, $d := $marks }}{{ $f = replace $f $d (substr $d 0 1 | lower) }}{{ end -}}
+        {{- if eq $f $fold }}{{ $near = $near | append (printf "%s/%s" $dir .Name) }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $hint := "" -}}
+    {{- with $near }}{{ $hint = printf " -- did you mean %s?" (delimit . " or ") }}{{ end -}}
+    {{- errorf "PDF %q not found in static/assets/Documents/ or static/assets/Files/ (linked from %s)%s" $u .Page.File.Path $hint -}}
+  {{- end -}}
   {{- $u = $found -}}
 {{- end -}}
 {{- if strings.HasPrefix $u "/assets/" }}{{ $u = strings.TrimPrefix "/" $u | relURL }}{{ end -}}

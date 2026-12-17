@@ -151,8 +151,11 @@ def build(dest, base_url=None):
 CHECKS = []
 
 
-def check(group):
+def check(group, warn=False):
+    """Register a check; with warn=True its findings are reported but do
+    not fail the run (and show as warnings in a GitHub Actions run)."""
     def register(fn):
+        fn.warn_only = warn
         CHECKS.append((group, fn))
         return fn
     return register
@@ -491,27 +494,38 @@ def lists_without_pdfs_untouched(ctx):
     return errs
 
 
+def linked_pdfs(site, prefix, errs):
+    """Site-relative paths of all PDFs linked in site; bad links go to errs."""
+    linked = set()
+    for f in all_html(site):
+        for a in parse(f).find_all("a"):
+            href = a.attrs.get("href", "")
+            if not href.lower().endswith(".pdf") or href.startswith(("http:", "https:")):
+                continue
+            if not href.startswith(prefix + "assets/"):
+                errs.append(f"{site.name}: {href} not under {prefix}assets/")
+            elif not page_file(site, href).exists():
+                errs.append(f"{site.name}: {href} does not exist")
+            linked.add("/" + unquote(href)[len(prefix):])
+    return linked
+
+
 @check("downloads")
-def every_pdf_linked_and_resolving(ctx):
+def every_pdf_link_resolving(ctx):
     errs = []
+    for site, prefix in ((ctx.root, "/"), (ctx.sub, SUBPATH)):
+        linked_pdfs(site, prefix, errs)
+    return errs
+
+
+@check("downloads", warn=True)
+def every_pdf_linked(ctx):
+    """PDFs in static/assets/ that no page links to: warning only, so an
+    upload and the edit linking it may land in separate commits."""
     on_disk = {"/" + p.relative_to(ROOT / "static").as_posix()
                for p in (ROOT / "static/assets").rglob("*.pdf")}
-    for site, prefix in ((ctx.root, "/"), (ctx.sub, SUBPATH)):
-        linked = set()
-        for f in all_html(site):
-            for a in parse(f).find_all("a"):
-                href = a.attrs.get("href", "")
-                if not href.lower().endswith(".pdf") or href.startswith(("http:", "https:")):
-                    continue
-                if not href.startswith(prefix + "assets/"):
-                    errs.append(f"{site.name}: {href} not under {prefix}assets/")
-                elif not page_file(site, href).exists():
-                    errs.append(f"{site.name}: {href} does not exist")
-                linked.add("/" + unquote(href)[len(prefix):])
-        missing = sorted(on_disk - linked)
-        if missing:
-            errs.append(f"{site.name}: {len(missing)} PDFs never linked, e.g. {missing[:3]}")
-    return errs
+    missing = sorted(on_disk - linked_pdfs(ctx.root, "/", []))
+    return [f"PDF not linked from any page: static{m}" for m in missing]
 
 
 @check("downloads")
@@ -728,18 +742,27 @@ def main(argv):
     ctx.root, ctx.sub = OUT / "root", OUT / "sub"
     ctx.log = build(ctx.root)
     build(ctx.sub, SUB_BASE)
-    failing = 0
+    failing = warned = 0
     for group, fn in CHECKS:
         if wanted and group not in wanted:
             continue
         errors = fn(ctx)
-        print(f"{'FAIL' if errors else 'ok  '} {group}:{fn.__name__}")
+        status = "ok  " if not errors else "WARN" if fn.warn_only else "FAIL"
+        print(f"{status} {group}:{fn.__name__}")
         for err in errors[:20]:
             print(f"       {err}")
+            if fn.warn_only and os.environ.get("GITHUB_ACTIONS"):
+                print(f"::warning title={group}:{fn.__name__}::{err}")
         if len(errors) > 20:
             print(f"       ... {len(errors) - 20} more")
-        failing += bool(errors)
-    print(f"\n{failing} failing check(s)" if failing else "\nall checks passed")
+        if fn.warn_only:
+            warned += bool(errors)
+        else:
+            failing += bool(errors)
+    summary = f"{failing} failing check(s)" if failing else "all checks passed"
+    if warned:
+        summary += f", {warned} with warnings"
+    print(f"\n{summary}")
     return 1 if failing else 0
 
 
